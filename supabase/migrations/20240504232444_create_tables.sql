@@ -9,9 +9,10 @@ create type visibility as enum (
 );
 
 -- A convenience function for policies to get access to current user's email.
-create or replace function auth.email() returns text as $$
-  select nullif(current_setting('request.jwt.claim.email', true), '')::text;
-$$ language sql;
+-- Appears unused? Invalid in newer versions of Supabase.
+-- create or replace function auth.email() returns text as $$
+--   select nullif(current_setting('request.jwt.claim.email', true), '')::text;
+-- $$ language sql;
 
 -- A table to store people by email.
 create table "public"."people" (
@@ -57,13 +58,13 @@ create trigger on_auth_user_created
 -- Define invite code table to store invite codes.
 create table "public"."invites" (
   -- Generate a primary key that doubles as the invite code.
-  "id" uuid not null default uuid_generate_v1() primary key,
+  "id" uuid not null default extensions.gen_random_uuid() primary key,
   -- Keep track of when the code was used.
   "when" timestamp with time zone not null default now(),
   -- Whether the invite is used
   "used" boolean not null default false,
   -- Keep track of who used the invite code.
-  "who" uuid default uuid_nil()
+  "who" uuid default '00000000-0000-0000-0000-000000000000'::uuid
 );
 
 grant delete on table "public"."invites" to "anon";
@@ -111,7 +112,7 @@ using (false);
 
 -- Define orgs table
 create table "public"."orgs" (
-    "id" uuid not null default uuid_generate_v1(),
+    "id" uuid not null default gen_random_uuid(),
     "when" timestamp with time zone not null default now(),
     "name" text not null default ''::text,
     -- The description of the organization
@@ -196,7 +197,7 @@ $$;
 
 -- A table to store people's name, bio, profiles, and status per organization.
 create table "public"."profiles" (
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     "orgid" uuid not null references orgs(id) on delete cascade,
     -- An optional link to the person this corresponds to in auth
     "personid" uuid null default null references people(id) on delete cascade,
@@ -290,7 +291,7 @@ alter
 
 -- Define teams table
 create table "public"."teams" (
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     "when" timestamp with time zone not null default now(),
     "orgid" uuid not null references orgs(id) on delete cascade,
     "name" text not null default ''::text,
@@ -357,7 +358,7 @@ for delete to anon, authenticated using (isAdmin(id));
 
 -- Define the roles table and configuration.
 create table "public"."roles" (
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     "when" timestamp with time zone not null default now(),
     "orgid" uuid not null references orgs(id) on delete cascade,
     "title" text not null,
@@ -485,7 +486,7 @@ create type completion as enum (
 -- Define the hows table and configuration.
 create table "public"."hows" (
     -- A unique ID for how
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     -- When the how was created
     "when" timestamp with time zone not null default now(),
     -- The organization this belongs to; delete it if the organization is deleted
@@ -547,7 +548,7 @@ alter
 -- Define the processes table and configuration.
 create table "public"."processes" (
     -- A unique ID for this process
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     -- The organization for which this process is defined
     "orgid" uuid not null references orgs(id) on delete cascade,
     -- The short title of the process
@@ -695,7 +696,7 @@ create type status as enum (
 -- Define the suggestions table
 create table "public"."suggestions" (
     -- A unique ID for the change
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     -- Person who reported it
     "who" uuid not null references people(id) on delete set null,
     -- Title of the change
@@ -776,7 +777,7 @@ for delete to anon, authenticated using (isAdmin(orgid) or who = auth.uid());
 
 create table "public"."comments" (
     -- A unique ID for the change
-    "id" uuid not null default uuid_generate_v1() primary key,
+    "id" uuid not null default gen_random_uuid() primary key,
     -- The organization it concerns
     "orgid" uuid not null references orgs(id) on delete cascade,
     -- Person who wrote it
